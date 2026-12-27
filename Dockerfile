@@ -3,16 +3,18 @@
 # Stage 1: Build
 FROM node:20-alpine AS builder
 
-WORKDIR /app
+WORKDIR /workspace
 
-# Copy package files
-COPY package*.json ./
+# Install and build the local notification packages. The demo's lockfile links
+# these packages from the adjacent r2-notify workspace.
+COPY r2-notify/ ./r2-notify/
+WORKDIR /workspace/r2-notify
+RUN npm ci && npm run build:packages
 
-# Install dependencies
+# Install the demo app after its linked packages have been built.
+COPY r2-notify-demo/ ./r2-notify-demo/
+WORKDIR /workspace/r2-notify-demo
 RUN npm ci
-
-# Copy source code
-COPY . .
 
 # Build arguments for environment variables
 ARG VITE_R2_NOTIF_DEBUG=false
@@ -33,10 +35,10 @@ RUN npm run build
 FROM nginx:alpine
 
 # Copy built files from builder
-COPY --from=builder /app/dist /usr/share/nginx/html
+COPY --from=builder /workspace/r2-notify-demo/dist /usr/share/nginx/html
 
 # Copy nginx configuration
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY r2-notify-demo/nginx.conf /etc/nginx/conf.d/default.conf
 
 # Expose port
 EXPOSE 80
