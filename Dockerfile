@@ -12,9 +12,10 @@ WORKDIR /workspace/r2-notify
 RUN npm ci && npm run build:packages
 
 # Install the demo app after its linked packages have been built.
-COPY r2-notify-demo/ ./r2-notify-demo/
 WORKDIR /workspace/r2-notify-demo
+COPY r2-notify-demo/package*.json ./
 RUN npm ci
+COPY r2-notify-demo/ ./
 
 # Build arguments for environment variables
 ARG VITE_R2_NOTIF_DEBUG=false
@@ -38,7 +39,7 @@ FROM nginx:alpine
 COPY --from=builder /workspace/r2-notify-demo/dist /usr/share/nginx/html
 
 # Copy nginx configuration
-COPY r2-notify-demo/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /workspace/r2-notify-demo/nginx.conf /etc/nginx/conf.d/default.conf
 
 # Expose port
 EXPOSE 80
