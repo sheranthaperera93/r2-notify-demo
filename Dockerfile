@@ -3,31 +3,26 @@
 # Stage 1: Build
 FROM node:20-alpine AS builder
 
-WORKDIR /workspace
+WORKDIR /app
 
-# Install and build the local notification packages. The demo's lockfile links
-# these packages from the adjacent r2-notify workspace.
-COPY r2-notify/ ./r2-notify/
-WORKDIR /workspace/r2-notify
-RUN npm ci && npm run build:packages
+# Copy package files
+COPY package*.json ./
 
-# Install the demo app after its linked packages have been built.
-WORKDIR /workspace/r2-notify-demo
-COPY r2-notify-demo/package*.json ./
+# Install dependencies
 RUN npm ci
-COPY r2-notify-demo/ ./
+
+# Copy source code
+COPY . .
 
 # Build arguments for environment variables
 ARG VITE_R2_NOTIF_DEBUG=false
 ARG VITE_R2_NOTIFY_SVR
 ARG VITE_R2_NOTIFY_AUTO_CONNECT=false
-ARG VITE_PLAYGROUND_API_KEY
 
 # Set environment variables for build
 ENV VITE_R2_NOTIF_DEBUG=$VITE_R2_NOTIF_DEBUG
 ENV VITE_R2_NOTIFY_SVR=$VITE_R2_NOTIFY_SVR
 ENV VITE_R2_NOTIFY_AUTO_CONNECT=$VITE_R2_NOTIFY_AUTO_CONNECT
-ENV VITE_PLAYGROUND_API_KEY=$VITE_PLAYGROUND_API_KEY
 
 # Build the app
 RUN npm run build
@@ -36,10 +31,10 @@ RUN npm run build
 FROM nginx:alpine
 
 # Copy built files from builder
-COPY --from=builder /workspace/r2-notify-demo/dist /usr/share/nginx/html
+COPY --from=builder /app/dist /usr/share/nginx/html
 
 # Copy nginx configuration
-COPY --from=builder /workspace/r2-notify-demo/nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Expose port
 EXPOSE 80
